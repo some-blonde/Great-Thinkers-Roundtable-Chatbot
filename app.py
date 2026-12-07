@@ -158,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, b"Bad request", "text/plain")
             return
         if len(format_transcript(transcript)) > MAX_CONVERSATION_CHARS:
-            self._send(413, b"This conversation is too long. Click New conversation to start fresh.", "text/plain")
+            self._send(413, b"This conversation is too long. Click Start a new table to begin fresh.", "text/plain")
             return
 
         self.send_response(200)

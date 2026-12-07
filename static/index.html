@@ -70,6 +70,13 @@
   #notice strong { display: block; font-size: 16px; color: #8c2f1c; margin-bottom: 4px; }
   #notice p { margin: 0; font-size: 14px; line-height: 1.5; }
   #notice a { color: var(--accent); font-weight: 600; }
+  /* What next? (after each round) */
+  .next { align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 6px 0 2px; font-size: 14px; color: var(--muted); }
+  .next button { border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; border: 1px solid var(--accent); }
+  .next .cont { background: var(--accent); color: #fff; }
+  .next .fresh { background: #fff; color: var(--accent); }
+  .next button:hover { filter: brightness(1.08); }
+
   #notice-close { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 20px; color: var(--muted); cursor: pointer; }
 </style>
 </head>
@@ -110,7 +117,7 @@
   </div>
   <div class="row">
     <span>AI imagining how these thinkers might respond. Not their actual words.</span>
-    <button class="link" id="reset">New conversation</button>
+    <button class="link" id="reset">Start a new table</button>
   </div>
 </footer>
 
@@ -218,6 +225,7 @@ async function ask() {
   if (!question || state.picked.length !== 3 || state.busy) return;
   state.busy = true;
   $("input").value = "";
+  removeNextChoice();
   render();
 
   const q = addBubble("q", "");
@@ -225,6 +233,7 @@ async function ask() {
   state.transcript.push({ speaker: "user", text: question });
 
   const table = [...state.picked];
+  let stopped = false;
   for (let i = 0; i < table.length; i++) {
     const t = byId(table[i]);
     const card = addBubble(`a s${i}`, `<div class="who">${portrait(t.id, 56)}<div>${t.name} <span>· ${t.era}</span></div></div><div class="text typing">thinking…</div>`);
@@ -241,6 +250,7 @@ async function ask() {
         textEl.classList.remove("typing");
         textEl.textContent = res.status === 401 ? "[Password needed. Enter it, then ask again.]" : `[${await res.text()}]`;
         card.classList.add("failed");
+        stopped = true;
         break;
       }
       const reader = res.body.getReader();
@@ -260,6 +270,7 @@ async function ask() {
         state.transcript.pop();  // forget the unanswered question
         $("input").value = question;  // so they can ask again later
         showOutOfCredits();
+        stopped = true;
         break;
       }
     } catch (e) {
@@ -271,7 +282,39 @@ async function ask() {
   }
   state.busy = false;
   render();
+  if (!stopped) showNextChoice();
+  else $("input").focus();
+}
+
+// --- After each round: continue, or start a new table ---
+function removeNextChoice() {
+  document.querySelectorAll(".next").forEach(el => el.remove());
+}
+
+function showNextChoice() {
+  const div = addBubble("next ui", `
+    <span>What next?</span>
+    <button class="cont">Continue the conversation</button>
+    <button class="fresh">Start a new table</button>`);
+  div.querySelector(".cont").onclick = continueConversation;
+  div.querySelector(".fresh").onclick = newTable;
+  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }), 50);  // clear of the question box
+}
+
+function continueConversation() {
+  removeNextChoice();
+  $("input").placeholder = "Ask a follow-up. You can also swap guests above first.";
   $("input").focus();
+}
+
+function newTable() {
+  if (state.busy) return;
+  state.transcript = [];
+  state.picked = [];
+  $("convo").innerHTML = "";
+  $("input").placeholder = "Pick 3 guests, then ask something, like: How should I think about risk when I invest?";
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 $("send").onclick = ask;
@@ -279,11 +322,7 @@ $("input").addEventListener("input", render);
 $("input").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); }
 });
-$("reset").onclick = () => {
-  if (state.busy) return;
-  state.transcript = [];
-  $("convo").innerHTML = "";
-};
+$("reset").onclick = newTable;
 load();
 </script>
 </body>
