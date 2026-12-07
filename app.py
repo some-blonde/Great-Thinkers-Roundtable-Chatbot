@@ -4,9 +4,17 @@ Pick 3 thinkers, ask a question, and each answers in turn. Each thinker
 sees what the others said, so they can agree, push back and build on it.
 
 Run:  python app.py   then open http://localhost:8765
+
+Online (Render): settings come from environment variables, see README.
+- SITE_PASSWORD: visitors must type this before they can ask anything.
+- HOST / PORT: where the server listens (Render sets these).
 """
 
+import hmac
 import json
+import os
+import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -15,7 +23,22 @@ import anthropic
 from thinkers import THINKERS, THINKERS_BY_ID
 
 MODEL = "claude-opus-5-5"
-PORT = 8765
+PORT = int(os.environ.get("PORT", 8765))
+HOST = os.environ.get("HOST", "127.0.0.1")  # 127.0.0.1 = only this computer
+SITE_PASSWORD = os.environ.get("SITE_PASSWORD", "")  # empty = no password (fine locally)
+REPO_URL = os.environ.get("REPO_URL", "")  # your GitHub repo, shown when credits run out
+MAX_CONVERSATION_CHARS = 60_000  # stops very long conversations from running up the bill
+
+# Sent to the page instead of an answer when the API account has no credit left
+# (or hit its monthly spending limit). The page turns it into a notice.
+OUT_OF_CREDITS = "[[OUT_OF_CREDITS]]"
+
+
+def is_out_of_credits(error: "anthropic.APIStatusError") -> bool:
+    if error.status_code == 402:
+        return True
+    text = str(error.message).lower()
+    return any(words in text for words in ("credit balance", "usage limit", "spend limit", "billing"))
 HERE = Path(__file__).parent
 
 _client = None
@@ -27,6 +50,12 @@ def get_client() -> anthropic.Anthropic:
     if _client is None:
         _client = anthropic.Anthropic()  # uses `ant auth login` or ANTHROPIC_API_KEY
     return _client
+
+
+def password_ok(given) -> bool:
+    if not SITE_PASSWORD:
+        return True
+    return isinstance(given, str) and hmac.compare_digest(given.encode(), SITE_PASSWORD.encode())
 
 
 def system_prompt(thinker: dict) -> str:
@@ -92,20 +121,44 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/thinkers":
             public = [{k: t[k] for k in ("id", "name", "era", "group", "known_for")} for t in THINKERS]
             self._send(200, json.dumps(public).encode(), "application/json")
+        elif self.path == "/api/config":
+            self._send(200, json.dumps({"password_required": bool(SITE_PASSWORD), "repo_url": REPO_URL}).encode(), "application/json")
         else:
             self._send(404, b"Not found", "text/plain")
 
+    def _check_password(self) -> bool:
+        """Sends a 401 and returns False if the password header is wrong."""
+        if password_ok(self.headers.get("X-Site-Password")):
+            return True
+        time.sleep(1)  # slows down anyone trying to guess
+        self._send(401, b"Wrong password", "text/plain")
+        return False
+
     def do_POST(self):
+        if self.path == "/api/login":
+            if self._check_password():
+                self._send(200, b"OK", "text/plain")
+            return
         if self.path != "/api/turn":
             self._send(404, b"Not found", "text/plain")
             return
+        if not self._check_password():
+            return
         try:
-            payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            length = int(self.headers.get("Content-Length", 0))
+            if length > MAX_CONVERSATION_CHARS * 4:
+                raise ValueError("too large")
+            payload = json.loads(self.rfile.read(length))
             thinker = THINKERS_BY_ID[payload["thinker_id"]]
             transcript = payload["transcript"]
             others = payload.get("roundtable", [])
+            if not isinstance(transcript, list) or not isinstance(others, list):
+                raise TypeError("bad shape")
         except (KeyError, ValueError, TypeError):
             self._send(400, b"Bad request", "text/plain")
+            return
+        if len(format_transcript(transcript)) > MAX_CONVERSATION_CHARS:
+            self._send(413, b"This conversation is too long. Click New conversation to start fresh.", "text/plain")
             return
 
         self.send_response(200)
@@ -135,7 +188,10 @@ class Handler(BaseHTTPRequestHandler):
         except anthropic.RateLimitError:
             self._chunk("[Rate limit reached. Wait a minute and try again.]")
         except anthropic.APIStatusError as e:
-            self._chunk(f"[Claude API error {e.status_code}: {e.message}]")
+            if is_out_of_credits(e):
+                self._chunk(OUT_OF_CREDITS)
+            else:
+                self._chunk(f"[Claude API error {e.status_code}: {e.message}]")
         except anthropic.APIConnectionError:
             self._chunk("[Could not reach the Claude API. Check your internet connection.]")
         except TypeError as e:
@@ -152,5 +208,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Great Thinkers Roundtable running at http://localhost:{PORT}  (Ctrl+C to stop)")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    if HOST not in ("127.0.0.1", "localhost") and not SITE_PASSWORD:
+        sys.exit("Refusing to start: the app is open to the internet but SITE_PASSWORD is not set. See README.")
+    print(f"Great Thinkers Roundtable running at http://localhost:{PORT}  (Ctrl+C to stop)", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

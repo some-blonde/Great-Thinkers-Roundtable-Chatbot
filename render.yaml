@@ -1,0 +1,21 @@
+# Tells Render how to run the app. See "Put it online" in README.md.
+services:
+  - type: web
+    name: great-thinkers
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      # Render asks you to type these two in when you set it up. They never go in the code.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SITE_PASSWORD
+        sync: false
+      # Link to your GitHub repo, shown to visitors if your Claude credits run out.
+      - key: REPO_URL
+        sync: false

@@ -53,15 +53,47 @@
   button.send:disabled { opacity: .45; cursor: default; }
   .row { display: flex; justify-content: space-between; align-items: center; max-width: 920px; margin: 8px auto 0; font-size: 12px; color: var(--muted); }
   .link { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; }
+
+  /* Password screen */
+  #gate { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center; justify-content: center; z-index: 10; padding: 24px; }
+  #gate.show { display: flex; }
+  #gate form { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 26px; width: 100%; max-width: 360px; }
+  #gate h2 { margin: 0 0 6px; font-size: 20px; font-weight: normal; font-family: Georgia, serif; }
+  #gate input { width: 100%; margin: 14px 0 10px; padding: 12px; font-size: 15px; border: 1px solid var(--line); border-radius: 10px; }
+  #gate input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  #gate button { width: 100%; padding: 12px; }
+  #gate-error { color: #a33; font-size: 13px; min-height: 18px; margin-top: 8px; }
+
+  /* Out-of-credits notice */
+  #notice { display: none; position: sticky; top: 12px; z-index: 5; margin-top: 16px; background: #fdf1ee; border: 1px solid #e8b9ad; border-left: 5px solid #b3412a; border-radius: 12px; padding: 14px 44px 14px 16px; }
+  #notice.show { display: block; }
+  #notice strong { display: block; font-size: 16px; color: #8c2f1c; margin-bottom: 4px; }
+  #notice p { margin: 0; font-size: 14px; line-height: 1.5; }
+  #notice a { color: var(--accent); font-weight: 600; }
+  #notice-close { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 20px; color: var(--muted); cursor: pointer; }
 </style>
 </head>
 <body>
+<div id="gate" class="ui">
+  <form id="gate-form">
+    <h2>Great Thinkers Roundtable</h2>
+    <div class="hint">Enter the password you were given.</div>
+    <input id="gate-input" type="password" autocomplete="current-password" placeholder="Password">
+    <button class="send" type="submit">Enter</button>
+    <div id="gate-error"></div>
+  </form>
+</div>
 <header>
   <h1>Great Thinkers Roundtable</h1>
   <div class="sub">Invite three minds to the table, ask a question, and let them talk it through together.</div>
 </header>
 
 <main>
+  <div id="notice" class="ui" role="alert">
+    <button id="notice-close" aria-label="Close">×</button>
+    <strong>⚠️ The roundtable is out of Claude credits for now</strong>
+    <p>The thinkers can't answer at the moment. Please check back later.<span id="notice-repo"> Or <a id="notice-link" target="_blank" rel="noopener">download the app from GitHub</a> and run it with your own Claude API key.</span></p>
+  </div>
   <section id="picker" class="ui">
     <h2>Choose your 3 guests</h2>
     <div class="hint">They answer in the order you pick them, and each one hears what the others said.</div>
@@ -88,7 +120,55 @@ const state = { thinkers: [], picked: [], transcript: [], busy: false };
 const $ = (id) => document.getElementById(id);
 const byId = (id) => state.thinkers.find(t => t.id === id);
 
+// --- Password ---
+let password = localStorage.getItem("gt-password") || "";
+
+async function passwordWorks(pw) {
+  const res = await fetch("/api/login", { method: "POST", headers: { "X-Site-Password": pw } });
+  return res.ok;
+}
+
+function showGate(message) {
+  $("gate-error").textContent = message || "";
+  $("gate").classList.add("show");
+  $("gate-input").focus();
+}
+
+$("gate-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const pw = $("gate-input").value;
+  $("gate-error").textContent = "Checking…";
+  if (await passwordWorks(pw)) {
+    password = pw;
+    localStorage.setItem("gt-password", pw);
+    $("gate").classList.remove("show");
+    $("input").focus();
+  } else {
+    $("gate-error").textContent = "That password didn't work. Try again.";
+    $("gate-input").select();
+  }
+};
+
+// --- Out-of-credits notice ---
+const OUT_OF_CREDITS = "[[OUT_OF_CREDITS]]";
+let repoUrl = "";
+
+function showOutOfCredits() {
+  $("notice-repo").style.display = repoUrl ? "" : "none";
+  if (repoUrl) $("notice-link").href = repoUrl;
+  $("notice").classList.add("show");
+  $("notice").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("notice-close").onclick = () => $("notice").classList.remove("show");
+
+async function checkPassword() {
+  const config = await (await fetch("/api/config")).json();
+  repoUrl = config.repo_url || "";
+  if (config.password_required && !(password && await passwordWorks(password))) showGate();
+}
+
 async function load() {
+  checkPassword();
   state.thinkers = await (await fetch("/api/thinkers")).json();
   const groups = [...new Set(state.thinkers.map(t => t.group))];
   $("groups").innerHTML = groups.map(g => `
@@ -153,21 +233,37 @@ async function ask() {
     try {
       const res = await fetch("/api/turn", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Site-Password": password },
         body: JSON.stringify({ thinker_id: t.id, transcript: state.transcript, roundtable: table }),
       });
+      if (!res.ok) {
+        if (res.status === 401) showGate("Please enter the password again.");
+        textEl.classList.remove("typing");
+        textEl.textContent = res.status === 401 ? "[Password needed. Enter it, then ask again.]" : `[${await res.text()}]`;
+        card.classList.add("failed");
+        break;
+      }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         full += decoder.decode(value, { stream: true });
+        if (full.startsWith("[[")) continue;  // possibly a notice from the server, not an answer
         textEl.classList.remove("typing");
         textEl.textContent = full;
         card.scrollIntoView({ block: "end" });
       }
+      if (full.startsWith(OUT_OF_CREDITS)) {
+        card.remove();
+        q.remove();
+        state.transcript.pop();  // forget the unanswered question
+        $("input").value = question;  // so they can ask again later
+        showOutOfCredits();
+        break;
+      }
     } catch (e) {
-      full = "[Could not reach the app. Is `python app.py` still running?]";
+      full = "[Could not reach the app. Check your connection, or if running locally, that `python app.py` is still running.]";
       textEl.classList.remove("typing");
       textEl.textContent = full;
     }

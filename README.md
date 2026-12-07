@@ -25,6 +25,26 @@ cd ~/Documents/Claude/Claude/Projects/"Great Thinkers"
 
 Then open http://localhost:8765. Press Ctrl+C in the terminal to stop.
 
+## Put it online (Render, free)
+
+Anyone with the link can open the site, but they need the password to ask anything. Every question is billed to your Claude API account, so do step 1 first.
+
+1. **Set a spending limit** in your Claude Console account (platform.claude.com → Billing / Limits). This caps the damage if the password leaks.
+2. **Put the project on GitHub** with GitHub Desktop: File → Add Local Repository → pick this folder → create the repository → Publish. Untick "Keep this code private" if you want visitors to be able to download it. The `.gitignore` already keeps out `.venv/` and `.env`.
+3. **Create the site on Render.** Sign up free at render.com with your GitHub account, then choose **New → Blueprint** and pick this repo. Render reads `render.yaml` and asks for three values:
+   - `ANTHROPIC_API_KEY`: your API key from platform.claude.com
+   - `SITE_PASSWORD`: the password you'll give people
+   - `REPO_URL`: your GitHub repo link (like `https://github.com/your-name/great-thinkers`). If your Claude credits run out, visitors see a notice telling them to check back later, with this link so they can download the app. Leave it empty to hide the link.
+4. **Share the link** Render gives you (something like `https://great-thinkers-xxxx.onrender.com`) along with the password.
+
+Good to know:
+- On the free plan the site goes to sleep after about 15 quiet minutes. The next visitor waits 30–60 seconds for it to wake up.
+- **Change the password:** Render → your service → Environment → edit `SITE_PASSWORD` → save. It restarts on its own. Everyone has to type the new one.
+- **Take it offline:** Render → your service → Settings → Suspend (or Delete).
+- **Update the site:** push changes to GitHub; Render redeploys automatically.
+- Very long conversations are cut off, so the page asks people to start a new one. This keeps costs predictable.
+- Running it on your own computer works exactly as before, with no password.
+
 ## How to use
 
 - Click names to fill the 3 seats (Smith, Aurelius and Gandhi are seated to start). They answer in the order you picked them.
