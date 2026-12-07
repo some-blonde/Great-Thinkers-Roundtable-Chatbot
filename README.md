@@ -47,7 +47,7 @@ Good to know:
 
 ## How to use
 
-- Click names to fill the 3 seats (Smith, Aurelius and Gandhi are seated to start). They answer in the order you picked them.
+- Click names to fill the 3 seats (they start empty). They answer in the order you picked them.
 - Type a question and press Enter. After the thinkers answer, choose **Continue the conversation** to ask a follow-up (they remember everything said so far), or **Start a new table** to clear the conversation and pick new guests.
 - Swap guests between questions to bring in a new voice.
 

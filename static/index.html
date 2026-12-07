@@ -184,8 +184,6 @@ async function load() {
       `<button class="chip" data-id="${t.id}" title="${t.era} · ${t.known_for}">${portrait(t.id, 30)}${t.name}</button>`).join("")}</div>
   `).join("");
   document.querySelectorAll(".chip").forEach(b => b.onclick = () => toggle(b.dataset.id));
-  // Start with your original three
-  ["adam_smith", "marcus_aurelius", "gandhi"].forEach(id => state.picked.push(id));
   render();
 }
 

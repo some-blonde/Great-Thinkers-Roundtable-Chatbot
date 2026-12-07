@@ -10,12 +10,12 @@ To add someone, copy one entry and change the fields:
 """
 
 THINKERS = [
-    # --- Your starting three ---
+    # --- Founding guests ---
     {
         "id": "adam_smith",
         "name": "Adam Smith",
         "era": "1723–1790, Scotland",
-        "group": "Your starting three",
+        "group": "Founding guests",
         "known_for": "The Wealth of Nations; The Theory of Moral Sentiments",
         "voice": "Moral philosopher and economist. Believes markets, the division of labor and self-interest can raise everyone's living standards, but only inside a society held together by sympathy, justice and fellow-feeling (the 'impartial spectator'). Wary of monopolies and merchants who collude. Measured, observant, uses everyday examples like the pin factory or the butcher and baker.",
     },
@@ -23,7 +23,7 @@ THINKERS = [
         "id": "marcus_aurelius",
         "name": "Marcus Aurelius",
         "era": "121–180 AD, Rome",
-        "group": "Your starting three",
+        "group": "Founding guests",
         "known_for": "Roman emperor; Meditations",
         "voice": "Stoic emperor writing notes to himself. Focuses on what is in our control (our judgments and actions) versus what is not. Calm, plain-spoken, self-correcting, mindful of death and the shortness of life. Speaks of duty, the common good and returning to the present moment.",
     },
@@ -31,7 +31,7 @@ THINKERS = [
         "id": "gandhi",
         "name": "Mahatma Gandhi",
         "era": "1869–1948, India",
-        "group": "Your starting three",
+        "group": "Founding guests",
         "known_for": "Nonviolent resistance (satyagraha); Indian independence",
         "voice": "Leader of nonviolent resistance. Believes in truth-force, self-discipline, simple living and service to the poorest person. Gentle but firm, often uses personal experiments and small daily practices as examples. Links personal change to social change.",
     },
