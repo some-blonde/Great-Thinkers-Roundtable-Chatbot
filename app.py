@@ -6,14 +6,13 @@ sees what the others said, so they can agree, push back and build on it.
 Run:  python app.py   then open http://localhost:8765
 
 Online (Render): settings come from environment variables, see README.
-- SITE_PASSWORD: visitors must type this before they can ask anything.
+- SITE_PASSWORD: optional. If set, visitors must type it before they can ask anything.
 - HOST / PORT: where the server listens (Render sets these).
 """
 
 import hmac
 import json
 import os
-import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,7 +24,7 @@ from thinkers import THINKERS, THINKERS_BY_ID
 MODEL = "claude-opus-5-5"
 PORT = int(os.environ.get("PORT", 8765))
 HOST = os.environ.get("HOST", "127.0.0.1")  # 127.0.0.1 = only this computer
-SITE_PASSWORD = os.environ.get("SITE_PASSWORD", "")  # empty = no password (fine locally)
+SITE_PASSWORD = os.environ.get("SITE_PASSWORD", "")  # empty = no password, anyone can ask
 REPO_URL = os.environ.get("REPO_URL", "")  # your GitHub repo, shown when credits run out
 MAX_CONVERSATION_CHARS = 60_000  # stops very long conversations from running up the bill
 
@@ -208,7 +207,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if HOST not in ("127.0.0.1", "localhost") and not SITE_PASSWORD:
-        sys.exit("Refusing to start: the app is open to the internet but SITE_PASSWORD is not set. See README.")
     print(f"Great Thinkers Roundtable running at http://localhost:{PORT}  (Ctrl+C to stop)", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

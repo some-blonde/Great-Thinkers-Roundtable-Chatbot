@@ -14,6 +14,7 @@ services:
       # Render asks you to type these two in when you set it up. They never go in the code.
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Optional: leave empty for no password.
       - key: SITE_PASSWORD
         sync: false
       # Link to your GitHub repo, shown to visitors if your Claude credits run out.
