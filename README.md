@@ -2,7 +2,7 @@
 
 A small local web app where you invite 3 great thinkers to a roundtable, ask a question, and they answer one after another. Each thinker hears what the others said, so they can agree, push back and build on each other.
 
-19 thinkers are included: Adam Smith, Marcus Aurelius, Gandhi, Erasmus, Montaigne, Mary Wollstonecraft, Frederick Douglass, Eleanor Roosevelt, Viktor Frankl, Maya Angelou, Martin Luther King Jr., Confucius, Lao Tzu, the Buddha, Rumi, Socrates, Aristotle, Seneca and Epictetus.
+27 thinkers are included: Adam Smith, Marcus Aurelius, Gandhi, Erasmus, Montaigne, Mary Wollstonecraft, Frederick Douglass, Eleanor Roosevelt, Viktor Frankl, Maya Angelou, Martin Luther King Jr., Confucius, Lao Tzu, the Buddha, Rumi, Socrates, Aristotle, Seneca, Epictetus, John Stuart Mill, Friedrich Nietzsche, Benjamin Franklin, Thomas Jefferson, Abraham Lincoln, Warren Buffett, Ross Perot and Ed Mylett. Hover over any name to see a short bio.
 
 Answers are written by Claude (`claude-opus-5-5`) imagining how each thinker would respond. They are not real quotes.
 

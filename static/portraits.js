@@ -23,6 +23,14 @@ const FEATURES = {
   aristotle:         { hair: "short", beard: "short", mustache: "full", collar: "toga" },
   seneca:            { w: 15, hair: "bald", fringe: true, beard: "stubble", age: true, collar: "toga" },
   epictetus:         { hair: "curly", beard: "full", mustache: "full", collar: "toga", age: true },
+  mill:              { hair: "receding", nose: "long", collar: "cravat", age: true },
+  nietzsche:         { hair: "short", mustache: "full", collar: "suit" },
+  franklin:          { hair: "bald", fringe: true, glasses: true, collar: "cravat", age: true, smile: true },
+  jefferson:         { hair: "wig", collar: "cravat" },
+  lincoln:           { w: 15, hair: "mane", beard: "short", ears: "big", collar: "cravat" },
+  buffett:           { hair: "receding", glasses: true, collar: "suit", age: true, smile: true },
+  perot:             { hair: "short", ears: "big", collar: "suit", smile: true },
+  mylett:            { hair: "bald", beard: "stubble", collar: "suit", smile: true },
 };
 
 const INK = "#3b332a";

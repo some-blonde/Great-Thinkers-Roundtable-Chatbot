@@ -118,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/portraits.js":
             self._send(200, (HERE / "static" / "portraits.js").read_bytes(), "application/javascript; charset=utf-8")
         elif self.path == "/api/thinkers":
-            public = [{k: t[k] for k in ("id", "name", "era", "group", "known_for")} for t in THINKERS]
+            public = [{k: t[k] for k in ("id", "name", "era", "group", "known_for", "bio")} for t in THINKERS]
             self._send(200, json.dumps(public).encode(), "application/json")
         elif self.path == "/api/config":
             self._send(200, json.dumps({"password_required": bool(SITE_PASSWORD), "repo_url": REPO_URL}).encode(), "application/json")

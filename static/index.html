@@ -70,6 +70,16 @@
   #notice strong { display: block; font-size: 16px; color: #8c2f1c; margin-bottom: 4px; }
   #notice p { margin: 0; font-size: 14px; line-height: 1.5; }
   #notice a { color: var(--accent); font-weight: 600; }
+  /* Bio card on hover */
+  .chip-wrap { display: inline-flex; }
+  .chip:disabled { pointer-events: none; }  /* lets the hover reach the wrapper */
+  #bio { position: fixed; z-index: 20; display: none; max-width: 320px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(60, 45, 25, .14); pointer-events: none; }
+  #bio.show { display: block; }
+  .bio-name { font-weight: 600; font-size: 15px; }
+  .bio-era { color: var(--muted); font-size: 12.5px; margin: 1px 0 7px; }
+  .bio-text { font-size: 14px; line-height: 1.45; }
+  .bio-known { color: var(--muted); font-size: 12.5px; margin-top: 7px; font-style: italic; }
+
   /* What next? (after each round) */
   .next { align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 6px 0 2px; font-size: 14px; color: var(--muted); }
   .next button { border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; border: 1px solid var(--accent); }
@@ -109,6 +119,8 @@
   </section>
   <section id="convo"></section>
 </main>
+
+<div id="bio" class="ui" role="tooltip"></div>
 
 <footer class="ui">
   <div class="composer">
@@ -181,11 +193,37 @@ async function load() {
   $("groups").innerHTML = groups.map(g => `
     <div class="group-name">${g}</div>
     <div class="chips">${state.thinkers.filter(t => t.group === g).map(t =>
-      `<button class="chip" data-id="${t.id}" title="${t.era} · ${t.known_for}">${portrait(t.id, 30)}${t.name}</button>`).join("")}</div>
+      `<span class="chip-wrap" data-id="${t.id}"><button class="chip" data-id="${t.id}">${portrait(t.id, 30)}${t.name}</button></span>`).join("")}</div>
   `).join("");
   document.querySelectorAll(".chip").forEach(b => b.onclick = () => toggle(b.dataset.id));
+  // Short bio on hover (or keyboard focus). The wrapper catches the mouse even when the chip is greyed out.
+  document.querySelectorAll(".chip-wrap").forEach(w => {
+    w.addEventListener("mouseenter", () => showBio(w));
+    w.addEventListener("mouseleave", hideBio);
+    w.querySelector(".chip").addEventListener("focus", () => showBio(w));
+    w.querySelector(".chip").addEventListener("blur", hideBio);
+  });
   render();
 }
+
+// --- Bio card shown on hover ---
+function showBio(wrap) {
+  const t = byId(wrap.dataset.id);
+  if (!t) return;
+  const tip = $("bio");
+  tip.innerHTML = `<div class="bio-name">${t.name}</div><div class="bio-era">${t.era}</div><div class="bio-text"></div><div class="bio-known"></div>`;
+  tip.querySelector(".bio-text").textContent = t.bio || "";
+  tip.querySelector(".bio-known").textContent = "Known for: " + t.known_for;
+  tip.classList.add("show");
+  const r = wrap.getBoundingClientRect();
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+  const below = r.bottom + 8 + h < window.innerHeight;
+  tip.style.left = left + "px";
+  tip.style.top = (below ? r.bottom + 8 : r.top - h - 8) + "px";
+}
+function hideBio() { $("bio").classList.remove("show"); }
+window.addEventListener("scroll", hideBio, { passive: true });
 
 function toggle(id) {
   if (state.busy) return;
